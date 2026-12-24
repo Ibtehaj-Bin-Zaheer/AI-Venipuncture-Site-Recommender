@@ -31,6 +31,16 @@ Processed in parallel using Python's `ProcessPoolExecutor` across CPU cores.
 * **Detection Success Rate:** ~90%+ (`~540+ / 600` images yielded a valid safe injection site).
 * **Processing Time:** Unimodal distribution centered around `~900 ms` per image.
 * **Outputs:** Full per-image clinical metrics exported to `results/venipuncture_results_3.csv`.
+## Ground-Truth Validation & Dataset Audit (`Veins_Dataset`)
+While attempting to quantitatively validate the Frangi vesselness segmentation against the dataset's companion `Veins_Dataset` binary masks using Dice and IoU, a structural **coordinate-space and resolution mismatch** was discovered:
+
+* **Raw Images (`Hand_Dataset`):** Full-frame dorsal hand images at `480 × 640` pixels (including wrist, forearm, fingers, and black background).
+* **Companion Masks (`Veins_Dataset`):** Pre-cropped `250 × 250` square ROI masks isolated to the inner dorsal hand—not pixel-aligned to the full `480 × 640` frame.
+* **Naïve Validation Result:** Direct resizing of the `250 × 250` masks to `480 × 640` yielded artificially low overlap across all 600 images (**Mean Dice: `0.0260`**, **Mean IoU: `0.0132`**, **Mean Precision: `0.1101`**, **Mean Recall: `0.0151`**), because the ground-truth masks contained ~7× more active pixels (`23,203 px` vs. `3,244 px`) stretched across background, wrist, and finger regions.
+* **Additional Finding:** Within subject folders (e.g., `s1/1.bmp`–`9.bmp`), identical ground-truth pixel counts (`23,195 px`) were observed, indicating subject-level template masks rather than per-frame manual annotations.
+
+### Key Engineering Takeaway
+Blindly reporting Dice/IoU without visual overlay inspection would have misrepresented a working vessel segmentation pipeline. Proper pixel-level benchmarking requires either paired, full-frame manual annotations or landmark-based ROI registration prior to evaluation.
 
 ## Quick Start
 ```bash
